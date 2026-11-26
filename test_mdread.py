@@ -13,6 +13,26 @@ loader.exec_module(mdread)
 SAMPLE = "# One\n\ntext\n\n## Two\n\n```python\nprint(1)\n```\n"
 
 
+def test_csv_to_md():
+    out = mdread.csv_to_md('a,b\n"x,1",p|q\nshort\n')
+    assert out == (
+        "| a | b |\n| --- | --- |\n"
+        "| x,1 | p\\|q |\n"
+        "| short |  |\n"
+    )
+    assert mdread.csv_to_md("") == ""
+    assert mdread.csv_to_md("a\tb\n1\t2\n", "\t").startswith("| a | b |")
+
+
+async def test_csv_renders_table():
+    from textual.widgets._markdown import MarkdownTable
+
+    app = mdread.MdRead(mdread.csv_to_md("a,b\n1,2\n"), None)
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        assert app.query(MarkdownTable)
+
+
 @pytest.mark.asyncio
 async def test_toc_toggle():
     app = mdread.MdRead(SAMPLE, None)

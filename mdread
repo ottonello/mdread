@@ -3,13 +3,33 @@
 # requires-python = ">=3.11"
 # dependencies = ["textual"]
 # ///
-"""mdread: pretty markdown reader for the terminal. Usage: mdread FILE.md | cmd | mdread"""
+"""mdread: pretty markdown/CSV/TSV reader for the terminal. Usage: mdread FILE.md|FILE.csv|FILE.tsv | cmd | mdread"""
+import csv
 import os
 import sys
 from pathlib import Path
 
 from textual.app import App
 from textual.widgets import Footer, Header, MarkdownViewer
+
+
+def csv_to_md(text: str, delimiter: str = ",") -> str:
+    rows = list(csv.reader(text.splitlines(), delimiter=delimiter))
+    if not rows:
+        return ""
+    width = max(map(len, rows))
+    cell = lambda c: c.replace("|", "\\|").replace("\n", " ")
+    line = lambda r: "| " + " | ".join(cell(c) for c in r + [""] * (width - len(r))) + " |"
+    return "\n".join([line(rows[0]), "|" + " --- |" * width, *map(line, rows[1:])]) + "\n"
+
+
+def load(path: Path) -> str:
+    text = path.read_text()
+    if path.suffix.lower() == ".csv":
+        return csv_to_md(text)
+    if path.suffix.lower() == ".tsv":
+        return csv_to_md(text, "\t")
+    return text
 
 
 class MdRead(App):
@@ -48,7 +68,7 @@ class MdRead(App):
 
     def action_reload(self):
         if self.path:
-            self.viewer.document.update(self.path.read_text())
+            self.viewer.document.update(load(self.path))
 
     def action_scroll_down(self):
         self.viewer.scroll_down()
@@ -85,13 +105,13 @@ def main():
         path = Path(sys.argv[1])
         if not path.is_file():
             sys.exit(f"mdread: no such file: {path}")
-        text = path.read_text()
+        text = load(path)
     elif not sys.stdin.isatty():
         path, text = None, sys.stdin.read()
         os.dup2(os.open("/dev/tty", os.O_RDONLY), 0)  # keys need a tty
         sys.stdin = open(0)
     else:
-        sys.exit("usage: mdread FILE.md  (or: cmd | mdread)")
+        sys.exit("usage: mdread FILE.md|FILE.csv  (or: cmd | mdread)")
     MdRead(text, path).run()
 
 
