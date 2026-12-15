@@ -24,6 +24,12 @@ def test_csv_to_md():
     assert mdread.csv_to_md("a\tb\n1\t2\n", "\t").startswith("| a | b |")
 
 
+@pytest.mark.parametrize("nl", ["\n", "\r\n", "\r"])
+def test_csv_multiline_cell(nl):
+    out = mdread.csv_to_md(f'a,b\r\n1,"line 1{nl}line 2"\r\n')
+    assert "| 1 | line 1 line 2 |" in out
+
+
 async def test_csv_renders_table():
     from textual.widgets._markdown import MarkdownTable
 

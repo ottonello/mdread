@@ -5,6 +5,7 @@
 # ///
 """mdread: pretty markdown/CSV/TSV reader for the terminal. Usage: mdread FILE.md|FILE.csv|FILE.tsv | cmd | mdread"""
 import csv
+import io
 import os
 import sys
 from pathlib import Path
@@ -14,11 +15,11 @@ from textual.widgets import Footer, Header, MarkdownViewer
 
 
 def csv_to_md(text: str, delimiter: str = ",") -> str:
-    rows = list(csv.reader(text.splitlines(), delimiter=delimiter))
+    rows = list(csv.reader(io.StringIO(text, newline=""), delimiter=delimiter))
     if not rows:
         return ""
     width = max(map(len, rows))
-    cell = lambda c: c.replace("|", "\\|").replace("\n", " ")
+    cell = lambda c: " ".join(c.replace("|", "\\|").splitlines())
     line = lambda r: "| " + " | ".join(cell(c) for c in r + [""] * (width - len(r))) + " |"
     return "\n".join([line(rows[0]), "|" + " --- |" * width, *map(line, rows[1:])]) + "\n"
 
