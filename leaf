@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["textual"]
 # ///
-"""mdread: pretty markdown/CSV/TSV reader for the terminal. Usage: mdread FILE.md|FILE.csv|FILE.tsv | cmd | mdread"""
+"""leaf: pretty markdown/CSV/TSV reader for the terminal. Usage: leaf FILE.md|FILE.csv|FILE.tsv | cmd | leaf"""
 import csv
 import io
 import os
@@ -33,8 +33,8 @@ def load(path: Path) -> str:
     return text
 
 
-class MdRead(App):
-    TITLE = "mdread"
+class Leaf(App):
+    TITLE = "leaf"
     BINDINGS = [
         ("q", "quit", "Quit"),
         ("t", "toc", "TOC"),
@@ -105,15 +105,15 @@ def main():
     if len(sys.argv) > 1:
         path = Path(sys.argv[1])
         if not path.is_file():
-            sys.exit(f"mdread: no such file: {path}")
+            sys.exit(f"leaf: no such file: {path}")
         text = load(path)
     elif not sys.stdin.isatty():
         path, text = None, sys.stdin.read()
         os.dup2(os.open("/dev/tty", os.O_RDONLY), 0)  # keys need a tty
         sys.stdin = open(0)
     else:
-        sys.exit("usage: mdread FILE.md|FILE.csv  (or: cmd | mdread)")
-    MdRead(text, path).run()
+        sys.exit("usage: leaf FILE.md|FILE.csv|FILE.tsv  (or: cmd | leaf)")
+    Leaf(text, path).run()
 
 
 if __name__ == "__main__":
